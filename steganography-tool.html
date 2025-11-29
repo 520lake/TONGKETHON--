@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图像隐写工具 - Steganography Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: #111827;
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .mode-btn {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #4b5563;
+            background: transparent;
+            color: #9ca3af;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover {
+            border-color: #6b7280;
+        }
+
+        .mode-btn.active {
+            border-color: #10b981;
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .content-box {
+            background-color: #1f2937;
+            border: 2px solid #374151;
+            padding: 2rem;
+        }
+
+        .section-title {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area {
+            border: 2px dashed #4b5563;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-area:hover {
+            border-color: #6b7280;
+        }
+
+        .upload-area.dragging {
+            border-color: #10b981;
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-text {
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        .upload-subtext {
+            color: #6b7280;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .preview-box {
+            border: 2px solid #374151;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .preview-label {
+            color: #9ca3af;
+            font-size: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            height: auto;
+            max-height: 300px;
+            display: block;
+            margin: 0 auto;
+            border: 1px solid #4b5563;
+        }
+
+        .input-label {
+            display: block;
+            color: #9ca3af;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .message-input {
+            width: 100%;
+            background-color: #111827;
+            border: 2px solid #374151;
+            padding: 1rem;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            resize: none;
+            margin-bottom: 0.5rem;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #10b981;
+        }
+
+        .message-input::placeholder {
+            color: #4b5563;
+        }
+
+        .char-count {
+            color: #6b7280;
+            font-size: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .error-box {
+            background-color: rgba(220, 38, 38, 0.2);
+            border: 2px solid #dc2626;
+            padding: 1rem;
+            color: #fca5a5;
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .success-box {
+            background-color: rgba(16, 185, 129, 0.2);
+            border: 2px solid #10b981;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .success-label {
+            color: #10b981;
+            font-size: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .decoded-message {
+            background-color: #111827;
+            padding: 1rem;
+            color: #ffffff;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.875rem;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background-color: #059669;
+            border: 2px solid #10b981;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            background-color: #047857;
+        }
+
+        .action-btn:disabled {
+            background-color: #374151;
+            border-color: #4b5563;
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .footer {
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.75rem;
+            margin-top: 2rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>&gt; STEGANOGRAPHY_TOOL</h1>
+            <p>在图像中隐藏秘密消息 | Hide messages in plain sight</p>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="switchMode('encode')" id="encodeBtn">
+                [编码 ENCODE]
+            </button>
+            <button class="mode-btn" onclick="switchMode('decode')" id="decodeBtn">
+                [解码 DECODE]
+            </button>
+        </div>
+
+        <!-- Content Box -->
+        <div class="content-box">
+            <!-- Encode Mode -->
+            <div id="encodeMode">
+                <div class="section-title">&gt; ENCODE_MODE: 在图像中隐藏秘密消息</div>
+                
+                <div class="upload-area" id="encodeUpload" onclick="document.getElementById('encodeFileInput').click()">
+                    <div class="upload-text">&gt; DROP_IMAGE_HERE</div>
+                    <div class="upload-subtext">或点击选择图片</div>
+                    <div class="upload-subtext">[支持 PNG, JPG, JPEG]</div>
+                </div>
+                <input type="file" id="encodeFileInput" accept="image/*" class="hidden" onchange="handleEncodeFile(event)">
+
+                <div id="encodePreview" class="preview-box hidden">
+                    <div class="preview-label" id="encodeFileName"></div>
+                    <img id="encodePreviewImg" class="preview-img" alt="Preview">
+                </div>
+
+                <div>
+                    <label class="input-label">&gt; SECRET_MESSAGE:</label>
+                    <textarea 
+                        id="messageInput" 
+                        class="message-input" 
+                        rows="6" 
+                        placeholder="输入你的秘密消息..."
+                        oninput="updateCharCount()"
+                    ></textarea>
+                    <div class="char-count" id="charCount">0 字符</div>
+                </div>
+
+                <div id="encodeError" class="error-box hidden"></div>
+
+                <button class="action-btn" onclick="encodeMessage()" id="encodeButton">
+                    [ENCODE_MESSAGE]
+                </button>
+            </div>
+
+            <!-- Decode Mode -->
+            <div id="decodeMode" class="hidden">
+                <div class="section-title">&gt; DECODE_MODE: 从图像中提取隐藏消息</div>
+                
+                <div class="upload-area" id="decodeUpload" onclick="document.getElementById('decodeFileInput').click()">
+                    <div class="upload-text">&gt; DROP_IMAGE_HERE</div>
+                    <div class="upload-subtext">或点击选择图片</div>
+                    <div class="upload-subtext">[支持 PNG, JPG, JPEG]</div>
+                </div>
+                <input type="file" id="decodeFileInput" accept="image/*" class="hidden" onchange="handleDecodeFile(event)">
+
+                <div id="decodePreview" class="preview-box hidden">
+                    <div class="preview-label" id="decodeFileName"></div>
+                    <img id="decodePreviewImg" class="preview-img" alt="Preview">
+                </div>
+
+                <div id="decodeError" class="error-box hidden"></div>
+
+                <div id="decodeSuccess" class="success-box hidden">
+                    <div class="success-label">&gt; DECODED_MESSAGE:</div>
+                    <div class="decoded-message" id="decodedMessage"></div>
+                </div>
+
+                <button class="action-btn" onclick="decodeMessage()" id="decodeButton">
+                    [DECODE_MESSAGE]
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>LSB Steganography | 客户端处理 Client-Side Processing</p>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let encodeImageFile = null;
+        let decodeImageFile = null;
+        const DELIMITER = '<<<END>>>';
+
+        // Mode switching
+        function switchMode(mode) {
+            const encodeMode = document.getElementById('encodeMode');
+            const decodeMode = document.getElementById('decodeMode');
+            const encodeBtn = document.getElementById('encodeBtn');
+            const decodeBtn = document.getElementById('decodeBtn');
+
+            if (mode === 'encode') {
+                encodeMode.classList.remove('hidden');
+                decodeMode.classList.add('hidden');
+                encodeBtn.classList.add('active');
+                decodeBtn.classList.remove('active');
+            } else {
+                encodeMode.classList.add('hidden');
+                decodeMode.classList.remove('hidden');
+                encodeBtn.classList.remove('active');
+                decodeBtn.classList.add('active');
+            }
+        }
+
+        // Drag and drop handlers
+        function setupDragAndDrop(uploadAreaId, fileInputId) {
+            const uploadArea = document.getElementById(uploadAreaId);
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragging');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragging');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragging');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const fileInput = document.getElementById(fileInputId);
+                    fileInput.files = files;
+                    fileInput.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        setupDragAndDrop('encodeUpload', 'encodeFileInput');
+        setupDragAndDrop('decodeUpload', 'decodeFileInput');
+
+        // File handlers
+        function handleEncodeFile(event) {
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) {
+                showError('encodeError', '请选择有效的图片文件');
+                return;
+            }
+
+            encodeImageFile = file;
+            hideError('encodeError');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('encodePreviewImg').src = e.target.result;
+                document.getElementById('encodeFileName').textContent = `> IMAGE_LOADED: ${file.name}`;
+                document.getElementById('encodePreview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleDecodeFile(event) {
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) {
+                showError('decodeError', '请选择有效的图片文件');
+                return;
+            }
+
+            decodeImageFile = file;
+            hideError('decodeError');
+            document.getElementById('decodeSuccess').classList.add('hidden');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('decodePreviewImg').src = e.target.result;
+                document.getElementById('decodeFileName').textContent = `> IMAGE_LOADED: ${file.name}`;
+                document.getElementById('decodePreview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Character count
+        function updateCharCount() {
+            const message = document.getElementById('messageInput').value;
+            document.getElementById('charCount').textContent = `${message.length} 字符`;
+        }
+
+        // Error handling
+        function showError(elementId, message) {
+            const errorBox = document.getElementById(elementId);
+            errorBox.textContent = `> ERROR: ${message}`;
+            errorBox.classList.remove('hidden');
+        }
+
+        function hideError(elementId) {
+            document.getElementById(elementId).classList.add('hidden');
+        }
+
+        // Steganography functions
+        function stringToBinary(text) {
+            return text.split('').map(char => 
+                char.charCodeAt(0).toString(2).padStart(8, '0')
+            ).join('');
+        }
+
+        function binaryToString(binary) {
+            const chars = [];
+            for (let i = 0; i < binary.length; i += 8) {
+                const byte = binary.slice(i, i + 8);
+                if (byte.length === 8) {
+                    chars.push(String.fromCharCode(parseInt(byte, 2)));
+                }
+            }
+            return chars.join('');
+        }
+
+        function loadImageData(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        
+                        ctx.drawImage(img, 0, 0);
+                        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        resolve({ imageData, canvas });
+                    };
+
+                    img.onerror = () => reject(new Error('加载图片失败'));
+                    img.src = e.target.result;
+                };
+
+                reader.onerror = () => reject(new Error('读取文件失败'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Encode message
+        async function encodeMessage() {
+            const message = document.getElementById('messageInput').value.trim();
+            
+            if (!encodeImageFile) {
+                showError('encodeError', '请先上传图片');
+                return;
+            }
+
+            if (!message) {
+                showError('encodeError', '请输入要隐藏的消息');
+                return;
+            }
+
+            const button = document.getElementById('encodeButton');
+            button.disabled = true;
+            button.textContent = '[PROCESSING...]';
+            hideError('encodeError');
+
+            try {
+                const { imageData, canvas } = await loadImageData(encodeImageFile);
+                const fullMessage = message + DELIMITER;
+                const binaryMessage = stringToBinary(fullMessage);
+                
+                const maxCapacity = (imageData.data.length / 4) * 3;
+                if (binaryMessage.length > maxCapacity) {
+                    throw new Error('消息太长，无法隐藏在此图片中');
+                }
+
+                let messageIndex = 0;
+                for (let i = 0; i < imageData.data.length && messageIndex < binaryMessage.length; i++) {
+                    if (i % 4 === 3) continue; // Skip alpha channel
+                    
+                    const bit = parseInt(binaryMessage[messageIndex]);
+                    imageData.data[i] = (imageData.data[i] & 0xFE) | bit;
+                    messageIndex++;
+                }
+
+                const ctx = canvas.getContext('2d');
+                ctx.putImageData(imageData, 0, 0);
+
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `steg_${encodeImageFile.name.replace(/\.[^/.]+$/, '')}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+
+                    alert('✓ 消息编码成功！下载已开始。');
+                    document.getElementById('messageInput').value = '';
+                    updateCharCount();
+                }, 'image/png');
+
+            } catch (err) {
+                showError('encodeError', err.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = '[ENCODE_MESSAGE]';
+            }
+        }
+
+        // Decode message
+        async function decodeMessage() {
+            if (!decodeImageFile) {
+                showError('decodeError', '请先上传图片');
+                return;
+            }
+
+            const button = document.getElementById('decodeButton');
+            button.disabled = true;
+            button.textContent = '[PROCESSING...]';
+            hideError('decodeError');
+            document.getElementById('decodeSuccess').classList.add('hidden');
+
+            try {
+                const { imageData } = await loadImageData(decodeImageFile);
+                let binaryMessage = '';
+                
+                for (let i = 0; i < imageData.data.length; i++) {
+                    if (i % 4 === 3) continue; // Skip alpha channel
+                    binaryMessage += (imageData.data[i] & 1).toString();
+                }
+
+                const text = binaryToString(binaryMessage);
+                const delimiterIndex = text.indexOf(DELIMITER);
+                
+                if (delimiterIndex === -1) {
+                    throw new Error('未找到隐藏消息');
+                }
+
+                const message = text.substring(0, delimiterIndex);
+                document.getElementById('decodedMessage').textContent = message;
+                document.getElementById('decodeSuccess').classList.remove('hidden');
+
+            } catch (err) {
+                showError('decodeError', err.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = '[DECODE_MESSAGE]';
+            }
+        }
+    </script>
+</body>
+</html>
